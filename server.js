@@ -8,6 +8,7 @@ const mongoose = require("mongoose")
 const methodOverride = require("method-override")
 const morgan = require("morgan")
 const session = require('express-session')
+const passUserToView = require('./middleware/pass-user-to-view')
 
 const authCtril = require('./controllers/auth')
 
@@ -31,16 +32,22 @@ app.use(session({
     maxAge: 1000 * 60 * 60 * 24 * 7
   }
 }))
+app.use(passUserToView)
 
 // ---------------- ROUTES ------------------- //
 app.get('/', authCtril.home)
-app.get('/auth/signup',authCtril.ShowSignUpForm)
+app.get('/auth/signup',authCtril.showSignUpForm)
 app.post('/auth/signup', authCtril.signUp)
-app.get('/auth/signin', authCtril.ShowSignInForm)
+app.get('/auth/signin', authCtril.showSignInForm)
 app.post('/auth/signin', authCtril.signIn)
-app.delete('/auth/signout', authCtril.SignOut)
+app.delete('/auth/signout', authCtril.signOut)
 app.get('/dashboard', authCtril.showDashboard)
 
+app.delete('/*splat',(req,res) => {
+  res.render('error.ejs', {
+    message: '404 Page Not Found.'
+  })
+})
 // ------------ SERVER LISTENING ------------- //
 // Set the port from environment variable or default to 3000
 const port = process.env.PORT ? process.env.PORT : "3000"
