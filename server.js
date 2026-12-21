@@ -8,9 +8,13 @@ const mongoose = require("mongoose")
 const methodOverride = require("method-override")
 const morgan = require("morgan")
 const session = require('express-session')
-const passUserToView = require('./middleware/pass-user-to-view')
+const { MongoStore } = require('connect-mongo')
 
-const authCtril = require('./controllers/auth')
+const isSignedIn = require('./middleware/is-signed-in')
+const passUserToView = require('./middleware/pass-user-to-view')
+const authCtrl = require('./controllers/auth')
+const listingsCtrl = require('./controllers/listings')
+
 
 // ---------- MONGODB CONNECTION ------------- //
 mongoose.connect(process.env.MONGODB_URI)
@@ -30,23 +34,29 @@ app.use(session({
   saveUninitialized: false,
   cookie: {
     maxAge: 1000 * 60 * 60 * 24 * 7
-  }
+  },
+  store: MongoStore.create({
+    mongoUrl: process.env.MONGODB_URI
+  })
 }))
 app.use(passUserToView)
 
 // ---------------- ROUTES ------------------- //
-app.get('/', authCtril.home)
-app.get('/auth/signup',authCtril.showSignUpForm)
-app.post('/auth/signup', authCtril.signUp)
-app.get('/auth/signin', authCtril.showSignInForm)
-app.post('/auth/signin', authCtril.signIn)
-app.delete('/auth/signout', authCtril.signOut)
-app.get('/dashboard', authCtril.showDashboard)
+app.get('/', authCtrl.home)
+app.get('/auth/signup', authCtrl.showSignUpForm)
+app.post('/auth/signup', authCtrl.signUp)
+app.get('/auth/signin', authCtrl.showSignInForm)
+app.post('/auth/signin', authCtrl.signIn)
+app.delete('/auth/signout', authCtrl.signOut)
+app.get('/dashboard', isSignedIn, authCtrl.showDashboard)
 
-app.delete('/*splat',(req,res) => {
-  res.render('error.ejs', {
-    message: '404 Page Not Found.'
-  })
+// LISTINGS ROUTES
+app.get('/listings', listingsCtrl.index)
+app.get('/listings/new', listingsCtrl.showNewForm)
+
+
+app.get('/*splat', (req, res) => {
+  res.render('error.ejs', { message: '404 Page Not Found' })
 })
 // ------------ SERVER LISTENING ------------- //
 // Set the port from environment variable or default to 3000

@@ -1,29 +1,29 @@
 const mongoose = require('mongoose')
 
 const listingSchema = new mongoose.Schema({
-    price: {
+    price : {
         type: Number,
         required: true,
-        min:0
+        min: 0,
     },
     streetAddress: {
         type: String,
-        required: true
+        required: true,
     },
     city: {
-        type:String,
+        type: String,
         required: true
     },
     size: {
         type: Number,
         required: true,
-        min:1
+        min: 1,
     },
     image: {
         type: String,
-        default: '/images/property-placeholder.svg'
+        default: '/images/property-placeholder.svg',
     },
-}, {timestamps: true} )
+}, {timestamps: true})
 
 const Listing = mongoose.model('Listing', listingSchema)
 
