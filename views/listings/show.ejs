@@ -6,8 +6,9 @@
         <img class="property-image" src="<%=listing.image%>" alt="image">
         <p><%=listing.city%></p>
         <p><%=listing.size%></p>
-        <p class="price"><%=listing.price%></p>
-        <% if (user) { %>
+        <p class="price"><%= new Intl.NumberFormat('en-BH', { style: 'currency', currency: 'BHD' }).format(listing.price) %></p>
+        <p>Listed by: <%=listing.owner.username%></p>
+        <% if (user && listing.owner._id.equals(user._id)) { %>
             <div class="actions">
                 <a class="button" href="/listings/<%= listing._id %>/edit">Edit Listing</a>
                 <form action="/listings/<%= listing._id %>?_method=DELETE" method="POST">
@@ -15,5 +16,48 @@
                 </form>
             </div>
         <% } %>
+
+        <p><%=listing.favoritedByUsers.length%> favorites</p>
+        
+        <div class="actions">
+        <%if (user) {%>
+            <%if (userHasFavorited) {%>
+                <form action="/Listings/<%=listing._id%>/favorites?_method=DELETE" method="post">
+                <button type="submit">Remove from favorites</button>
+            </form>
+            <%} else {%>
+            <form action="/Listings/<%=listing._id%>/favorites" method="post">
+                <button type="submit">Add to favorites</button>
+            </form>
+            <%}%>
+
+        <%} else {%>
+            <p><a href="/auth/signin">Sign in</a>to facorite this listing.</p>
+        <%}%>
+        </div>
+
+        <section class="questions">
+            <h2>Questions</h2>
+            <%if (listing.questions.length === 0) {%>
+                <p>No questions yet</p>
+            <%} else {%>
+                <%listing.questions.forEach((question) => {%>
+                    <article class="question">
+                        <p><%=question.text%></p>
+                        <p>Asked by: <%=question.author.username%></p>
+                    </article>
+                <%})%>
+            <%}%>
+            <%if (user) {%>
+                <form action="/Listings/<%=listing._id%>/questions" method="POST">
+                    <label for="text">Ask a question:</label>
+                    <textarea name="text" required rows="3"></textarea>
+                    <button type="submit">Post a question</button>
+                </form>
+            <%} else {%>
+                <p><a href="/auth/signin">Sign in</a>to ask a question.</p>
+            <%}%>
+        </section>
+    </main>
 </body>
 </html>

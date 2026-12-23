@@ -18,13 +18,14 @@ const create = async (req,res) => {
         delete req.body.image
     }
 
+    req.body.owner = req.session.user._id
     const newListing = await Listing.create(req.body)
     console.log(newListing)
     res.redirect('/')
 }
 
 const show = async (req,res) => {
-   const foundListing =  await Listing.findById(req.params.listingId)
+   const foundListing =  await Listing.findById(req.params.listingId).populate('owner', 'username').populate('questions.author','username')
 
    if (!foundListing) {
     return res.render('error.ejs', {
@@ -32,13 +33,27 @@ const show = async (req,res) => {
     })
    }
 
+   let userHasFavorited = false
+
+   if (req.session.user) {
+    userHasFavorited = foundListing.favoritedByUsers.includes(req.session.user._id)
+   }
+
     res.render('listings/show.ejs', {
-        listing: foundListing
+        listing: foundListing,
+        userHasFavorited: userHasFavorited
     })
 }
 
 const edit = async (req,res) => {
     const foundListing = await Listing.findById(req.params.listingId)
+
+    if (!foundListing.owner.equals(req.session.user._id)) {
+        return res.render('error.ejs', {
+            message: 'Only the owner can do this.'
+        })
+    }
+
     if (!foundListing) {
         res.render('error.ejs', {
             message: 'Listing not found'
@@ -51,6 +66,13 @@ const edit = async (req,res) => {
 
 const update = async (req,res) => {
     const foundListing = await Listing.findById(req.params.listingId)
+    
+    if (!foundListing.owner.equals(req.session.user._id)) {
+        return res.render('error.ejs', {
+            message: 'Only the owner can do this.'
+        })
+    }
+
     if (!foundListing) {
         res.render('error.ejs', {
             message: 'Listing not found'
@@ -62,9 +84,50 @@ const update = async (req,res) => {
 }
 
 const deleteListing = async (req,res) => {
+    const foundListing = await Listing.findById(req.params.listingId)
+    
+    if (!foundListing.owner.equals(req.session.user._id)) {
+        return res.render('error.ejs', {
+            message: 'Only the owner can do this.'
+        })
+    }
+
     await Listing.findOneAndDelete(req.params.listingId)
     res.redirect('/listings')
 }
+
+const favorite = async (req,res) => {
+    const foundListing = await Listing.findById(req.params.listingId)
+
+    if (!foundListing) {
+    res.render('error.ejs', {
+        message: 'Listing not found'
+    })
+    }
+
+    foundListing.favoritedByUsers.addToSet(req.session.user._id)
+    await foundListing.save()
+
+    res.redirect(`/Listings/${req.params.listingId}`)
+}
+
+const unfavorite = async (req,res) => {
+    const foundListing = await Listing.findById(req.params.listingId)
+
+    if (!foundListing) {
+    res.render('error.ejs', {
+        message: 'Listing not found'
+    })
+    }
+
+    foundListing.favoritedByUsers.pull(req.session.user._id)
+    await foundListing.save()
+
+    res.redirect(`/Listings/${req.params.listingId}`)
+}
+
+
+
 module.exports = {
     index,
     showNewForm,
@@ -72,5 +135,7 @@ module.exports = {
     show,
     edit,
     update,
-    deleteListing
+    deleteListing,
+    favorite,
+    unfavorite
 }
